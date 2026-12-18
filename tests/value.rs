@@ -127,6 +127,25 @@ fn replace_stable_drop_safety() {
     assert_eq!(v.load(std::sync::atomic::Ordering::Relaxed), 1, "Double-drop after panic-in-drop");
 }
 
+#[test]
+fn replace_stable_double_stop() {
+    struct Foo(::std::sync::Arc<::std::sync::atomic::AtomicUsize>);
+    impl ::std::ops::Drop for Foo {
+        fn drop(&mut self) {
+            self.0.fetch_add(1, ::std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+    let count_1 = ::std::sync::Arc::new(::std::sync::atomic::AtomicUsize::new(0));
+    let count_2 = ::std::sync::Arc::new(::std::sync::atomic::AtomicUsize::new(0));
+    {
+        let mut value = Value8w::<dyn std::any::Any>::new_stable(Foo(count_1.clone()), |p| p).ok().unwrap();
+        value.replace_stable(Foo(count_2.clone()), |p|p).ok().unwrap();
+    }
+    // Only two drops expected, as the panicking drop should not happen twice
+    assert_eq!(count_1.load(std::sync::atomic::Ordering::Relaxed), 1, "Wrong drop counts: 1");
+    assert_eq!(count_2.load(std::sync::atomic::Ordering::Relaxed), 1, "Wrong drop counts: 2");
+}
+
 // Various checks that ensure that any way of creating a structure also checks the alignment
 // - In the future, these would compile-error (using const-generics)
 #[cfg(not(feature = "full_const_generics"))]

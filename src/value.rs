@@ -241,6 +241,7 @@ impl<T: ?Sized, D: ::DataBuf> Value<T, D> {
             crate::store_metadata(meta, &[!0 as *const (); 3][..meta_len]);
             ptr::drop_in_place::<T>(to_drop);
             self.write_value(raw_ptr, mem::size_of::<U>(), info);
+            ::core::mem::forget(val);
             ::core::mem::forget(_v);
         }
         Ok(())
