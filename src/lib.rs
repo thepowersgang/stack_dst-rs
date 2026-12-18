@@ -338,8 +338,11 @@ fn store_metadata<W: Pod>(dst: &mut BufSlice<W>, meta_words: &[*const ()]) {
     }
 }
 
+/// Round a byte count up to the number of words (`T`) required to store it
 fn round_to_words<T>(len: usize) -> usize {
-    (len + mem::size_of::<T>() - 1) / mem::size_of::<T>()
+    let ws = mem::size_of::<T>();
+    assert!(ws != 0, "Word size must be non-zero");
+    len / ws + if len % ws != 0 { 1 } else { 0 }
 }
 
 /// Calls a provided function to get a fat pointer version of `v` (and checks that the returned pointer is sane)

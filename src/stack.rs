@@ -333,11 +333,14 @@ where
         <(T, D::Inner) as crate::AlignmentValid>::check();
         // SAFE: API used correctly
         unsafe {
-            let pii = self.push_inner_raw(iter.len() * mem::size_of::<T>(), &[0 as *const ()])?;
+            let count = iter.len();
+            // Treat overflow of size calculation as the list being full
+            let bytes = count.checked_mul(mem::size_of::<T>()).ok_or(())?;
+            let pii = self.push_inner_raw(bytes, &[0 as *const ()])?;
             crate::list_push_gen(
                 pii.meta,
                 pii.data,
-                iter.len(),
+                count,
                 |_| iter.next().unwrap(),
                 pii.reset_slot,
                 pii.reset_value,
